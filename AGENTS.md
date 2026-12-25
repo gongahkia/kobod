@@ -22,7 +22,7 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 | `npm install` | Installs everything |
 | `npm test` | All tests, offline, in a few seconds |
 | `npm run sample -- <url>` | Builds a real issue from live sites into `out/sample.epub` |
-| `npm run shots -- <url> <url>` | Screenshots at 1072 x 1448 into `out/shots`, the first link shown as read; needs Chrome (`CHROME=` sets its path) |
+| `npm run shots -- <url>` | Screenshots at 1072 x 1448 into `out/shots`; needs Chrome (`CHROME=` sets its path) |
 | `npm start` | Runs the service on port 3100; needs `.env`, copied from `.env.example` |
 
 ## Map
@@ -45,7 +45,6 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 - **One issue at a time.** Publishing today's and clearing the old one is a single database transaction. If every source fails, the last good issue stays.
 - **The owner's saves win.** They go first, and return if the issue was never downloaded. Agent finds use `find`, never `save`.
 - **Nothing goes out twice** otherwise, by URL or by text.
-- **Read is a guess.** The Kobo reports nothing back, so an article is Read once its issue was downloaded and a newer one replaced it.
 - **Nothing fails silently.** Whatever can't be fetched is listed at the end of the issue.
 - **Web content is hostile.** Fetch only through `get` in `lib/net.js`, which blocks private addresses. HTML reaches the EPUB only through `toXhtml`, and pages only through `esc`.
 - **No background timers.** Render's free plan sleeps, so work starts from a request: the agent's build, or the Kobo opening the page.
@@ -54,10 +53,10 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 
 ## Design
 
-Plain on purpose. The owner cut these on purpose, so don't bring them back: summaries, article counts, total times, forms and decoration.
+Plain on purpose. The owner cut these on purpose, so don't bring them back: summaries, article counts, total times, forms, a Download button, a Read group and decoration.
 
-- The page is the date on one line, one Download button, then *Saved by you*, *Found for you* and *Read*, each a title and its minutes. Empty groups are left out.
-- An article opens with its title, which carries the link, then the organisation and minutes. Nothing else.
+- The page is the date on one line, then *Saved by you* and *Found for you*, each a title and its minutes. Empty groups are left out. The date and every title download the issue.
+- An article opens with its title, which carries the link, then the organisation and minutes. If the article itself opens with an author and date, they go on the next line.
 - Monochrome everywhere, images and links included: black on white, `#444` for quieter text.
 - EB Garamond for headings and the page. Article text uses the font the owner picked on the Kobo.
 - One column. No icons, cards or capitals for labels.

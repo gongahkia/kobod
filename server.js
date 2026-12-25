@@ -5,7 +5,7 @@ import express from 'express'
 import { openDb, rows } from './lib/db.js'
 import { get as fetchUrl } from './lib/net.js'
 import { collect, find, save } from './lib/sources.js'
-import { build, candidates, current, read, readingDay } from './lib/issue.js'
+import { build, candidates, current, readingDay } from './lib/issue.js'
 import { esc } from './lib/extract.js'
 import { groups, minutes } from './lib/epub.js'
 import { fontFile, longDate } from './lib/cover.js'
@@ -62,21 +62,22 @@ export function createApp({ db, config, agentKey, readerKey, xBrowsing = false, 
   // the Kobo browser is old: no script, no flex or grid, and sizes follow the screen width because its pixel ratio varies by model
   const css = `@font-face{font-family:"EB Garamond";src:url(/garamond.woff) format("woff")}html{font-size:18px;font-size:3.5vw}body{font-family:"EB Garamond",Georgia,serif;margin:0 auto;padding:1.7rem 1.7rem 2.4rem;max-width:32rem;line-height:1.3;color:#000;background:#fff}
 h1{font-size:1.85rem;line-height:1.15;font-weight:normal;margin:0 0 1.3rem}p{margin:0 0 1.3rem}a:focus{outline:3px solid #777}
-.get{display:block;background:#000;color:#fff;text-align:center;text-decoration:none;font-size:1.35rem;line-height:1.2;padding:.85rem 1rem;margin-bottom:1.3rem}
+a{color:#000;text-decoration:none}
 table{border-collapse:collapse;width:100%;font-size:1.15rem;line-height:1.2}td{padding:0 0 .75rem;vertical-align:top}.n{text-align:right;white-space:nowrap;padding-left:1.4rem}.group{color:#444;padding-top:1rem}
 @media (min-width:700px) and (-webkit-min-device-pixel-ratio:1.5),(min-width:1100px){html{font-size:18px}}`
   const page = (body, refresh) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>kobod</title>${refresh ? `<meta http-equiv="refresh" content="${refresh}">` : ''}<style>${css}</style></head><body>${body}</body></html>`
   app.get('/garamond.woff', (_, res) => res.set('cache-control', 'public, max-age=31536000').type('font/woff').send(fontFile))
   const reader = express.Router({ mergeParams: true })
   reader.use((req, res, next) => { res.set({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'" }); same(req.params.key, readerKey) ? next() : res.status(404).send('Not found') })
+  // the date and every title download the whole issue: there is no separate button
   reader.get('/', safe(async (req, res) => {
     const today = readingDay(config, clock()), issue = await current(db), base = `/k/${encodeURIComponent(req.params.key)}`
     if (issue?.date !== today && Date.now() - state.failedAt > 10 * 6e4) start() // the agent never came: build it on the spot
     if (state.building && issue?.date !== today) return res.send(page(`<h1>${longDate(today)}</h1><p>Making today's issue. This takes a minute or two, and the page refreshes by itself.</p>`, 15))
     const failed = state.error ? `<p>Today's issue couldn't be made: ${esc(state.error)}. ${issue ? 'This is the last good one. ' : ''}Reload in 10 minutes to try again.</p>` : ''
     if (!issue) return res.send(page(`<h1>${longDate(today)}</h1>${failed || '<p>No issue yet.</p>'}`))
-    const { articles } = JSON.parse(issue.report), contents = groups(articles, await read(db, issue.date)).map(([label, list]) => `<tr><td class="group" colspan="2">${label}</td></tr>${list.map(a => `<tr><td>${esc(a.title)}</td><td class="n">${minutes(a.words)} min</td></tr>`).join('')}`).join('')
-    res.send(page(`<h1>${longDate(issue.date)}</h1><a class="get" href="${base}/kobod.epub">${issue.downloaded_at ? 'Download again' : 'Download'}</a>${failed}${articles.length ? '' : '<p>Nothing new to read today.</p>'}<table>${contents}</table>`, state.building ? 15 : 0))
+    const { articles } = JSON.parse(issue.report), file = `${base}/kobod.epub`, contents = groups(articles).map(([label, list]) => `<tr><td class="group" colspan="2">${label}</td></tr>${list.map(a => `<tr><td><a href="${file}">${esc(a.title)}</a></td><td class="n">${minutes(a.words)} min</td></tr>`).join('')}`).join('')
+    res.send(page(`<h1><a href="${file}">${longDate(issue.date)}</a></h1>${failed}${articles.length ? '' : '<p>Nothing new to read today.</p>'}<table>${contents}</table>`, state.building ? 15 : 0))
   }))
   reader.get('/kobod.epub', safe(async (_, res) => {
     const issue = await current(db)

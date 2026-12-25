@@ -6,7 +6,6 @@
 - **Choose:** your saves first (oldest first), then the agent's picks from feeds and its own finds, then the newest posts, at most `maxPerFeed` per source and `maxArticles` in all.
 - **Dedupe:** by cleaned-up URL, then by the article's text. Nothing goes out twice, except a save from an issue you never downloaded, which comes back.
 - **Clear:** the server only ever holds one issue. A day with nothing new still gets a short issue. **The copy already on your Kobo isn't removed**: long-press it and choose Remove. See [Clearing the Kobo itself](#clearing-the-kobo-itself).
-- **Read:** the Kobo can't say what you opened, so an article moves to Read once you downloaded its issue and a newer one replaced it. The page shows the last ten.
 - **Schedule:** there's no timer to keep alive. The agent's daily task builds the issue; if it never ran, opening the page on the Kobo builds it, which takes a minute or two. A new day starts at 05:00 Singapore time (`dayStart`, `timezone`).
 - **Failures:** a broken link or feed is listed on the issue's last page and doesn't stop the rest. A link is tried in three builds, then dropped. If every feed is down, the last good issue stays.
 

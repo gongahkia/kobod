@@ -5,7 +5,7 @@
 # `kobod`
 
 <div align="center">
-  <img src="./docs/page.png" width="45%" alt="kobod on a Kobo: the date, a Download button, and articles grouped as Saved by you, Found for you and Read">
+  <img src="./docs/page.png" width="45%" alt="kobod on a Kobo: the date, then articles grouped as Saved by you and Found for you">
   <p><strong>One quiet issue a day for your Kobo, made from what you saved and what your agent found.</strong></p>
 </div>
 
@@ -26,7 +26,7 @@
 | Feature | What you get |
 | --- | --- |
 | 📰 **One issue a day** | A single EPUB with the full text, charts, tables and code, up to ten articles long. |
-| 🔖 **Three groups** | *Saved by you*, *Found for you* and *Read*. Articles move to *Read* by themselves the day after you download them. |
+| 🔖 **Two groups** | *Saved by you* and *Found for you*, each with its reading time. |
 | 🖤 **Made for e-ink** | Black, white and grey throughout, set in EB Garamond. Article text uses the font you picked on your Kobo. |
 | 🧹 **Nothing twice** | Repeats are caught by address and by text. The exception is a save from an issue you never downloaded, which comes back. |
 | 🤖 **Agent-ready** | Muse, Claude or anything that speaks HTTP reads [one page of instructions](agent/guide.md) and gets to work. |
@@ -65,7 +65,7 @@ npm start     # open http://localhost:3100/k/<KOBOD_READER_KEY>
 
 1. Put it on Render with a free Turso database: [setup guide](docs/SETUP.md#deploy).
 2. Open your secret link in the Kobo's web browser and bookmark it.
-3. Each morning, open the bookmark and tap **Download**.
+3. Each morning, open the bookmark and tap any title. The whole issue downloads.
 
 ### With an agent
 

@@ -4,7 +4,8 @@ import sharp from 'sharp'
 import { EpubCheck } from '@likecoin/epubcheck-ts'
 import { unzipSync, strFromU8 } from 'fflate'
 import { buildEpub } from '../lib/epub.js'
-import { extract } from '../lib/extract.js'
+import { extract, liftByline } from '../lib/extract.js'
+import { fragment } from '../lib/net.js'
 import { article, png, prose, web } from './helpers.js'
 
 const nasty = `<script>alert(1)</script><p onclick="x()">Text & <b>bold</b> <a href="javascript:alert(1)">bad</a> <a href="/rel">good</a><div>block in p</div></p><h2><p>odd heading</p></h2><li>stray</li>
@@ -36,4 +37,11 @@ test('figures in "media" wrappers survive, and label-only graphics become text',
   const fig = '<div class="media-column"><div class="sponsor"><figure class="ad-media"><img src="/chart.png" alt="Chart"><figcaption>Caption</figcaption></figure></div></div>', cell = '<table><tr><th>Speed</th><td><span role="img" aria-label="Limited"></span></td></tr></table>'
   const a = await extract({ url: 'https://a.com/x' }, web({ 'https://a.com/x': article('T', 'body', `${fig}${cell}<svg role="img" aria-label="A tilted axis"><path d="M0 0"/></svg>`), 'https://a.com/chart.png': await png() }))
   assert.equal(a.images.length, 1); assert.match(a.html, /Caption/); assert.match(a.html, /<td><em>Limited<\/em><\/td>/); assert.match(a.html, /Graphic not included: A tilted axis/)
+})
+test('an author and date line is set properly, and ordinary openings are left alone', () => {
+  const lift = (html, by) => { const b = fragment(html); return [liftByline(b, by), b.textContent.trim()] }
+  assert.deepEqual(lift('<header><p><span>By <!-- -->The Team</span><span><time datetime="2026-12-16T09:00:00-08:00">2026.12.16</time></span></p></header><p>Body</p>', 'The Team'), ['The Team, 16 December 2026', 'Body'])
+  assert.deepEqual(lift('<p>21st December 2026</p><p>Body</p>', 'Someone'), ['21 December 2026', 'Body']); assert.deepEqual(lift('<p>Dec 3, 2026</p><p>Body</p>'), ['3 December 2026', 'Body'])
+  assert.deepEqual(lift('<p>October 2023</p><p>Body</p>'), ['October 2023', 'Body'])
+  for (const p of ['Released on 3 May 2026.', 'Hello there', 'Ana wrote this']) assert.deepEqual(lift(`<p>${p}</p>`, 'Ana'), ['', p])
 })

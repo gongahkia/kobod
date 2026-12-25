@@ -35,21 +35,17 @@ test('agent flow: save, look, build, download, then no needless rebuild', async 
 test('opening the page builds the issue when no agent did, once a day', async t => {
   const { app, req, setNow } = await serve(t, pages)
   assert.match(await (await req(`/k/${readerKey}`)).text(), /Making today's issue/); await app.idle()
-  assert.match(await (await req(`/k/${readerKey}`)).text(), /Friday, 25 December 2026[\s\S]*>Download</); assert.equal(app.idle(), null)
+  assert.match(await (await req(`/k/${readerKey}`)).text(), /kobod\.epub">Friday, 25 December 2026</); assert.equal(app.idle(), null)
   setNow('2026-12-26T06:30:00+08:00'); assert.match(await (await req(`/k/${readerKey}`)).text(), /Making today's issue/); await app.idle()
 })
 test('a failed build says so and does not loop', async t => {
   const { app, req } = await serve(t, {}); await req(`/k/${readerKey}`); await app.idle()
   assert.match(await (await req(`/k/${readerKey}`)).text(), /couldn't be made: every source failed/); assert.equal(app.idle(), null)
 })
-test('the page has three groups, and yesterday counts as read only if it was downloaded', async t => {
-  const live = { ...pages, 'https://a.com/new': article('Newer', 'newer') }, { app, req, post, setNow } = await serve(t, live), open = async () => { await req(`/k/${readerKey}`); await app.idle(); return (await req(`/k/${readerKey}`)).text() }
-  await post('/api/items', { url: 'https://a.com/s' }); let html = await open()
-  assert.match(html, /Friday, 25 December 2026[\s\S]*Saved by you[\s\S]*Mine[\s\S]*Found for you[\s\S]*Feed one/); assert.doesNotMatch(html, />Read<|<form|<img|https?:/)
-  await (await req(`/k/${readerKey}/kobod.epub`)).arrayBuffer(); await new Promise(r => setTimeout(r, 100))
-  live['https://feed.test/rss'] = rss([['https://a.com/new', 'Newer', '2026-12-25']]); setNow('2026-12-26T06:30:00+08:00'); html = await open()
-  assert.match(html, /Found for you[\s\S]*Newer[\s\S]*>Read<[\s\S]*Mine[\s\S]*Feed one/); assert.doesNotMatch(html, /Saved by you/)
-  live['https://feed.test/rss'] = rss([]); setNow('2026-12-27T06:30:00+08:00'); assert.doesNotMatch(await open(), /Newer/) // never downloaded, so not read
+test('the page has two groups and nothing else, and every title downloads the issue', async t => {
+  const { app, req, post } = await serve(t, pages); await post('/api/items', { url: 'https://a.com/s' }); await req(`/k/${readerKey}`); await app.idle()
+  const html = await (await req(`/k/${readerKey}`)).text(); assert.match(html, /Friday, 25 December 2026[\s\S]*Saved by you[\s\S]*Mine[\s\S]*Found for you[\s\S]*Feed one/)
+  assert.doesNotMatch(html, />Read<|>Download|<form|<img|https?:/); assert.equal(html.split(`href="/k/${readerKey}/kobod.epub"`).length - 1, 3)
 })
 test('the fetcher refuses private addresses, also through a hostname', async () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '::1', '::ffff:127.0.0.1', 'fd00::1', 'fe80::1']) assert.equal(isPublic(ip), false, ip)
