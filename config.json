@@ -1,0 +1,15 @@
+{
+  "timezone": "Asia/Singapore",
+  "dayStart": "05:00",
+  "maxArticles": 10,
+  "maxPerFeed": 2,
+  "feedDays": 10,
+  "feeds": [
+    { "name": "Anthropic", "index": "https://www.anthropic.com/engineering", "match": "^/(engineering|research)/[^/]+$" },
+    { "name": "OpenAI", "rss": "https://openai.com/news/engineering/rss.xml" },
+    { "name": "Cursor", "index": "https://cursor.com/blog", "match": "^/blog/[^/]+$" },
+    { "name": "Cognition", "index": "https://cognition.ai/blog", "match": "^/blog/[^/]+$" },
+    { "name": "Simon Willison", "rss": "https://simonwillison.net/atom/entries/" },
+    { "name": "Cloudflare", "rss": "https://blog.cloudflare.com/rss/" }
+  ]
+}

@@ -1,0 +1,1 @@
+**Browsing X is off.** Don't open X to look for articles; kobod refuses finds from it. X links the user gives you are fine: send those as saves, without `found`. If you can't read the text without browsing X, send just the `url`.
