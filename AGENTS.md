@@ -22,7 +22,7 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 | `npm install` | Installs everything |
 | `npm test` | All tests, offline, in a few seconds |
 | `npm run sample -- <url>` | Builds a real issue from live sites into `out/sample.epub` |
-| `npm run shots -- <url>` | Screenshots at 1072 x 1448 into `out/shots`; needs Chrome (`CHROME=` sets its path) |
+| `npm run shots -- <url> <url>` | Screenshots at 1072 x 1448 into `out/shots`, the first link shown as read; needs Chrome (`CHROME=` sets its path) |
 | `npm start` | Runs the service on port 3100; needs `.env`, copied from `.env.example` |
 
 ## Map
@@ -34,7 +34,7 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 | `lib/sources.js` | Feeds, blog index pages, saves and finds, URL clean-up |
 | `lib/extract.js` | Web page to safe XHTML and images; X posts |
 | `lib/epub.js` | The EPUB and its styling |
-| `lib/plate.js` | The day's number and the cover |
+| `lib/cover.js` | The cover |
 | `lib/net.js` | The only way out to the internet |
 | `lib/db.js` | Tables; Turso in production, a file locally |
 | `config.json` | Feeds and limits |
@@ -45,6 +45,7 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 - **One issue at a time.** Publishing today's and clearing the old one is a single database transaction. If every source fails, the last good issue stays.
 - **The owner's saves win.** They go first, and return if the issue was never downloaded. Agent finds use `find`, never `save`.
 - **Nothing goes out twice** otherwise, by URL or by text.
+- **Read is a guess.** The Kobo reports nothing back, so an article is Read once its issue was downloaded and a newer one replaced it.
 - **Nothing fails silently.** Whatever can't be fetched is listed at the end of the issue.
 - **Web content is hostile.** Fetch only through `get` in `lib/net.js`, which blocks private addresses. HTML reaches the EPUB only through `toXhtml`, and pages only through `esc`.
 - **No background timers.** Render's free plan sleeps, so work starts from a request: the agent's build, or the Kobo opening the page.
@@ -53,11 +54,13 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 
 ## Design
 
-One bold thing: the day's number inside its circle and square, the way Renaissance printers constructed letters. Keep everything else quiet.
+Plain on purpose. The owner cut these on purpose, so don't bring them back: summaries, article counts, total times, forms and decoration.
 
-- Black on white, `#777` lines, `#444` for quieter text. It's a 16-grey screen, so no tints or shadows.
+- The page is the date on one line, one Download button, then *Saved by you*, *Found for you* and *Read*, each a title and its minutes. Empty groups are left out.
+- An article opens with its title, which carries the link, then the organisation and minutes. Nothing else.
+- Monochrome everywhere, images and links included: black on white, `#444` for quieter text.
 - EB Garamond for headings and the page. Article text uses the font the owner picked on the Kobo.
-- One column, one black button. No icons, cards or capitals for labels.
+- One column. No icons, cards or capitals for labels.
 - The Kobo browser is old: no JavaScript, flexbox or grid. Lay out with blocks and tables.
 - Check looks with `npm run shots`, not by reading CSS. Chrome is a stand-in; the Kobo has the final say.
 

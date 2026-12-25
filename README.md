@@ -1,128 +1,98 @@
-# kobod
+[![Node 20.12+](https://img.shields.io/badge/node-20.12%2B-339933?logo=node.js&logoColor=white)](package.json)
+[![EPUB 3](https://img.shields.io/badge/EPUB-3-85B916)](lib/epub.js)
+[![Runs on Render](https://img.shields.io/badge/runs_on-Render-000000?logo=render&logoColor=white)](render.yaml)
 
-One reading issue a day for a Kobo: your saved links first, then the best of the engineering blogs you follow. Tomorrow's issue replaces today's.
+# `kobod`
 
-<p><img src="docs/page.png" width="300" alt="The page on the Kobo: the day's number, a Download button and the contents"> <img src="docs/cover.png" width="300" alt="An issue's cover"></p>
+<div align="center">
+  <img src="./docs/page.png" width="45%" alt="kobod on a Kobo: the date, a Download button, and articles grouped as Saved by you, Found for you and Read">
+  <p><strong>One quiet issue a day for your Kobo, made from what you saved and what your agent found.</strong></p>
+</div>
 
-```mermaid
-flowchart LR
-  X[The web, X if switched on] -->|browser| A[Muse / Claude]
-  A -->|saves, finds, picks, intro| K[kobod on Render]
-  F[Blogs and RSS] --> K
-  K <--> T[(Turso)]
-  R[Kobo browser] -->|one tap| K
-```
+## Rationale
 
-Agents: start with [AGENTS.md](AGENTS.md).
+[Nicolas Bustamante](https://x.com/nicbstme/status/2135869046872793419) has an AI agent turn good engineering posts into an EPUB and send it to his Kindle every morning. It's a lovely idea: the reading still happens, just not on the device built to distract you from it.
 
-## How it behaves
+`kobod` is that idea for a [Kobo Clara BW](https://www.kobo.com), with a few opinions of its own:
 
-- **Collect:** `config.json` lists the feeds. `rss` reads a feed; `index` + `match` reads links off a blog page that has no feed.
-- **Choose:** your saves first (oldest first), then the agent's picks from feeds and its own finds, then the newest posts, at most `maxPerFeed` per source and `maxArticles` in all.
-- **Dedupe:** by cleaned-up URL, then by the article's text. Nothing goes out twice, except a save from an issue you never downloaded, which comes back.
-- **Clear:** the server only ever holds one issue. A day with nothing new still gets a short issue. **The copy already on your Kobo isn't removed**: long-press it and choose Remove. See [Clearing the Kobo itself](#clearing-the-kobo-itself).
-- **Schedule:** there's no timer to keep alive. The agent's daily task builds the issue; if it never ran, opening the page on the Kobo builds it, which takes a minute or two. A new day starts at 05:00 Singapore time (`dayStart`, `timezone`).
-- **Failures:** a broken link or feed is listed on the issue's last page and doesn't stop the rest. A link is tried in three builds, then dropped. If every feed is down, the last good issue stays.
+- **What you saved comes first.** Blogs and an agent's finds fill the space that's left.
+- **It clears itself.** Tomorrow's issue replaces today's, so there's never a backlog to feel bad about.
+- **The agent is optional.** [Muse](https://muse.ai) or [Claude](https://claude.ai) can pick the articles. If neither turns up, opening the page makes the issue anyway.
 
-## Try it on your Mac
+`kobod` is experimental. It hasn't been tried on a real Clara, on Render or with Muse yet, and yesterday's file has to be deleted from the Kobo by hand. The gaps are written down rather than hidden: see [how it works](docs/HOW_IT_WORKS.md).
 
-```bash
+## What it does
+
+| Feature | What you get |
+| --- | --- |
+| 📰 **One issue a day** | A single EPUB with the full text, charts, tables and code, up to ten articles long. |
+| 🔖 **Three groups** | *Saved by you*, *Found for you* and *Read*. Articles move to *Read* by themselves the day after you download them. |
+| 🖤 **Made for e-ink** | Black, white and grey throughout, set in EB Garamond. Article text uses the font you picked on your Kobo. |
+| 🧹 **Nothing twice** | Repeats are caught by address and by text. The exception is a save from an issue you never downloaded, which comes back. |
+| 🤖 **Agent-ready** | Muse, Claude or anything that speaks HTTP reads [one page of instructions](agent/guide.md) and gets to work. |
+| 🧭 **Honest about gaps** | Anything that couldn't be fetched is listed at the end of the issue. |
+| 🔒 **Private by default** | The page sits behind a secret link and the API behind a key. |
+| 🐦 **X, when you're ready** | An agent can look through X for you. It's built in and [switched off](docs/SETUP.md#switching-x-on-later), because it can get your account banned. |
+
+## `kobod` in action
+
+<div align="center">
+  <img src="./docs/contents.png" width="45%" alt="An issue's contents page">
+  <img src="./docs/article.png" width="45%" alt="An article: its title, the organisation and reading time, then the text">
+</div>
+
+These are rendered in Chrome at the Clara's screen size. The Kobo may differ a little.
+
+## Using `kobod`
+
+### On your computer
+
+```sh
 npm install
-```
-
-```bash
 npm test
-```
-
-Build a real issue from the live feeds, plus any links you add. It lands in `out/sample.epub` and touches nothing else:
-
-```bash
 npm run sample -- https://www.paulgraham.com/greatwork.html
 ```
 
-See it at the Clara's screen size (needs Chrome). Screenshots land in `out/shots`:
+The last one builds a real issue from today's posts plus any links you add, and saves it as `out/sample.epub`. Copy it to your Kobo to see how it reads.
 
-```bash
-npm run shots
+To run the whole service, copy `.env.example` to `.env`, fill in the two keys, then:
+
+```sh
+npm start     # open http://localhost:3100/k/<KOBOD_READER_KEY>
 ```
 
-Run the whole service. First copy `.env.example` to `.env` and fill in the two keys:
+### On your Kobo
 
-```bash
-npm start
-```
+1. Put it on Render with a free Turso database: [setup guide](docs/SETUP.md#deploy).
+2. Open your secret link in the Kobo's web browser and bookmark it.
+3. Each morning, open the bookmark and tap **Download**.
 
-Then open `http://localhost:3100/k/<KOBOD_READER_KEY>`. A Kobo on the same Wi-Fi can use the Mac's IP address in place of `localhost`.
+### With an agent
 
-## Deploy
+Give Muse or Claude the key and a daily task: [connect an agent](docs/SETUP.md#connect-muse-or-claude). After that, "save this to kobod" is enough to put a link in the next issue.
 
-Same recipe as `eh-two-eh`: Render's free plan, with a **separate** Turso database.
-
-1. Push this repo to GitHub.
-2. Create the database, then get its URL and a token:
-
-   ```bash
-   turso db create kobod
-   ```
-
-   ```bash
-   turso db show kobod --url
-   ```
-
-   ```bash
-   turso db tokens create kobod
-   ```
-
-3. In Render: New → Blueprint → this repo. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `KOBOD_READER_KEY` (12 or more characters; lowercase letters are easiest to type on a Kobo). Render generates `KOBOD_AGENT_KEY`.
-4. On the Kobo: More → Beta Features → Web Browser, open `https://<service>.onrender.com/k/<KOBOD_READER_KEY>` and bookmark it. Menu names vary by firmware.
-
-Anyone with the reader link can read your issue and add links, so treat it like a password. Pushes never redeploy; deploy by hand from Render.
-
-## Connect Muse or Claude
-
-Enter `KOBOD_AGENT_KEY` through the agent's secure credential prompt, not in chat. Then create a daily task for 06:15 Singapore time:
-
-> Read https://<service>.onrender.com/agent.md and follow its daily run. Read it afresh each time, because it can change. Look for articles I'd like: AI engineering, developer tools and systems. Send at most 10 finds, then pick the best from those and the feeds. Write a two-sentence intro. Tell me only if something failed or you need me to approve something.
-
-To save something, tell the agent "save this to kobod" with the link, or paste it into the form on the reader page.
-
-**Approvals may stop the 06:15 run.** [Meta says](https://muse.ai/blog/security-and-safety-for-ai-agents-our-approach-with-muse) sending out data Muse has read can need your approval, and that approvals can be lasting. It doesn't say what a scheduled run does while waiting. Run the task by hand first, choose the lasting approval for your kobod address if it's offered, then check that the next morning's run went through alone.
-
-If the task stalls, opening the page still builds an issue from your saves and the feeds.
-
-### Switching X on later
-
-Off by default. While it's off, `/agent.md` tells the agent not to browse X, and kobod refuses X finds. X links you send yourself always work.
-
-**Your X account is at risk if you switch it on.** [X's developer guidelines](https://docs.x.com/developer-guidelines) list browser automation as grounds for permanent suspension. The approach with X's blessing is its paid API, see [X bookmarks](#x-bookmarks).
-
-1. In Render, set `KOBOD_X_BROWSING` to `on` and redeploy.
-2. Sign in to X in Muse's own browser, by taking it over or using its secure sign-in prompt. Never paste a password into chat.
-3. Run the task by hand once. Muse's prompt stays the same: it picks up the X rules from `/agent.md`.
-
-Meta doesn't say how long a site stays signed in, so expect to repeat step 2. To stop, set it back to `off`.
-
-## Changing things
+### Everyday changes
 
 | To change | Edit |
 | --- | --- |
-| Blogs, size, day start | `config.json` |
-| What gets picked, and in what order | `candidates` and `build` in `lib/issue.js` |
-| How pages are read, what HTML is kept | `lib/extract.js` |
-| How the issue looks | `lib/epub.js` |
-| The cover and the day's number | `lib/plate.js` |
-| The page on the Kobo | `css` and `page` in `server.js` |
-| What agents are told | `agent/guide.md`, plus `agent/x-on.md` or `agent/x-off.md` |
+| Which blogs it reads | `feeds` in [`config.json`](config.json) |
+| How long an issue is | `maxArticles` and `maxPerFeed` |
+| When a new day starts | `dayStart` and `timezone` |
 
-### Clearing the Kobo itself
+## For the curious
 
-Downloading through the browser can't delete yesterday's file. Every issue uses the same file name, `kobod.epub`, but whether the Kobo then overwrites or keeps both is untested.
+- **How it works:** [choosing, clearing and failing](docs/HOW_IT_WORKS.md), and what each file is for.
+- **How it's set up:** the [setup guide](docs/SETUP.md) for Render, Turso, agents and X.
+- **For agents:** [AGENTS.md](AGENTS.md) to work on the code, [agent/guide.md](agent/guide.md) to fill the daily issue.
 
-Two ways to make clearing automatic, neither built:
+## Reference
 
-- **Instapaper**, built into Kobo's own software. Articles would arrive in My Articles, and archiving them on the server should clear them. You'd lose the single issue format, and need an Instapaper API app.
-- **[KoboCloud](https://github.com/fsantini/KoboCloud)**, an add-on that deletes files removed from a cloud folder. It depends on your Clara's model and firmware.
+`kobod` exists because of three posts:
 
-### X bookmarks
+- [Nicolas Bustamante's](https://x.com/nicbstme/status/2135869046872793419) morning journal on a Kindle, which is the whole idea.
+- [Sajid Khan's](https://x.com/msfbeast007/status/2136099530697568512) PaperOS, a calmer home screen for a jailbroken Kindle.
+- [Lim H.'s](https://x.com/lh________hl/status/2136038494728225024) desk dashboard, which showed how good plain type looks on e-ink.
 
-Not read automatically. X's API can list them ($0.001 each when this was written) if you make a developer app. That would be one more source in `lib/sources.js`.
+Any rough edges in `kobod` are entirely its own.
+
+It also stands on [Readability](https://github.com/mozilla/readability), [linkedom](https://github.com/WebReflection/linkedom), [sharp](https://sharp.pixelplumbing.com), [opentype.js](https://github.com/opentypejs/opentype.js), [libSQL](https://github.com/tursodatabase/libsql) and [EB Garamond](https://github.com/octaviopardo/EBGaramond12).

@@ -12,9 +12,9 @@ Daily run:
 
 1. `GET /api/candidates` returns `saves` (always included first, up to `maxArticles`) and `feeds` (new posts, plus anything already found, with `id`, `title`, `excerpt`). `errors` lists feeds that failed.
 2. Look for articles worth reading in the places the user named. Send at most 10, 1 MB per request:
-   `POST /api/items` with `{"items":[{"found":true,"source":"Example Blog","url":"https://…","title":"…","note":"one line on why","content":"<p>full text</p>"}]}`
+   `POST /api/items` with `{"items":[{"found":true,"source":"Example Blog","url":"https://…","title":"…","content":"<p>full text</p>"}]}`
    Leave out `found` for things the user saved. Only `url` is required. The reply gives each item an `id` and `status`; `issued` means they already had it.
-3. `POST /api/build` with `{"intro":"two or three plain sentences","picks":[12,7]}`. `picks` are the ids you want from feeds and finds, best first. It answers 202 and works in the background.
+3. `POST /api/build` with `{"picks":[12,7]}`. `picks` are the ids you want from feeds and finds, best first. It answers 202 and works in the background.
 4. `GET /api/status` until `building` is false. `lastError` must be null. Report anything in `issue.problems` to the user.
 
 A 409 from `/api/build` means a build is already running, or the user already downloaded today's issue. For the second, stop. Only send `"force":true` if the user asks.
