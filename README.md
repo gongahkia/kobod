@@ -21,15 +21,6 @@
 | 🔒 **Private by default** | The page sits behind a secret link and the API behind a key. |
 | 🐦 **X, when you're ready** | An agent can look through X for you. It's built in and [switched off](docs/SETUP.md#switching-x-on-later), because it can get your account banned. |
 
-## `kobod` in action
-
-<div align="center">
-  <img src="./docs/contents.png" width="45%" alt="An issue's contents page">
-  <img src="./docs/article.png" width="45%" alt="An article: its title, the organisation and reading time, then the text">
-</div>
-
-These are rendered in Chrome at the Clara's screen size. The Kobo may differ a little.
-
 ## Using `kobod`
 
 ### On your computer
