@@ -5,21 +5,8 @@
 # `kobod`
 
 <div align="center">
-  <img src="./docs/page.png" width="45%" alt="kobod on a Kobo: the date, then articles grouped as Saved by you and Found for you">
-  <p><strong>One quiet issue a day for your Kobo, made from what you saved and what your agent found.</strong></p>
+  <img src="./docs/page.png" width="25%" alt="kobod on a Kobo: the date, then articles grouped as Saved by you and Found for you">
 </div>
-
-## Rationale
-
-[Nicolas Bustamante](https://x.com/nicbstme/status/2135869046872793419) has an AI agent turn good engineering posts into an EPUB and send it to his Kindle every morning. It's a lovely idea: the reading still happens, just not on the device built to distract you from it.
-
-`kobod` is that idea for a [Kobo Clara BW](https://www.kobo.com), with a few opinions of its own:
-
-- **What you saved comes first.** Blogs and an agent's finds fill the space that's left.
-- **It clears itself.** Tomorrow's issue replaces today's, so there's never a backlog to feel bad about.
-- **The agent is optional.** [Muse](https://muse.ai) or [Claude](https://claude.ai) can pick the articles. If neither turns up, opening the page makes the issue anyway.
-
-`kobod` is experimental. It hasn't been tried on a real Clara, on Render or with Muse yet, and yesterday's file has to be deleted from the Kobo by hand. The gaps are written down rather than hidden: see [how it works](docs/HOW_IT_WORKS.md).
 
 ## What it does
 
@@ -78,21 +65,3 @@ Give Muse or Claude the key and a daily task: [connect an agent](docs/SETUP.md#c
 | Which blogs it reads | `feeds` in [`config.json`](config.json) |
 | How long an issue is | `maxArticles` and `maxPerFeed` |
 | When a new day starts | `dayStart` and `timezone` |
-
-## For the curious
-
-- **How it works:** [choosing, clearing and failing](docs/HOW_IT_WORKS.md), and what each file is for.
-- **How it's set up:** the [setup guide](docs/SETUP.md) for Render, Turso, agents and X.
-- **For agents:** [AGENTS.md](AGENTS.md) to work on the code, [agent/guide.md](agent/guide.md) to fill the daily issue.
-
-## Reference
-
-`kobod` exists because of three posts:
-
-- [Nicolas Bustamante's](https://x.com/nicbstme/status/2135869046872793419) morning journal on a Kindle, which is the whole idea.
-- [Sajid Khan's](https://x.com/msfbeast007/status/2136099530697568512) PaperOS, a calmer home screen for a jailbroken Kindle.
-- [Lim H.'s](https://x.com/lh________hl/status/2136038494728225024) desk dashboard, which showed how good plain type looks on e-ink.
-
-Any rough edges in `kobod` are entirely its own.
-
-It also stands on [Readability](https://github.com/mozilla/readability), [linkedom](https://github.com/WebReflection/linkedom), [sharp](https://sharp.pixelplumbing.com), [opentype.js](https://github.com/opentypejs/opentype.js), [libSQL](https://github.com/tursodatabase/libsql) and [EB Garamond](https://github.com/octaviopardo/EBGaramond12).
