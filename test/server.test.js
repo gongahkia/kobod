@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
 import http from 'node:http'
+import { unzipSync } from 'fflate'
 import { createApp } from '../server.js'
 import { get as realGet, isPublic } from '../lib/net.js'
 import { config, tempDb, article, rss, web } from './helpers.js'
@@ -46,6 +48,20 @@ test('the page has two groups and nothing else, and every title downloads the is
   const { app, req, post } = await serve(t, pages); await post('/api/items', { url: 'https://a.com/s' }); await req(`/k/${readerKey}`); await app.idle()
   const html = await (await req(`/k/${readerKey}`)).text(); assert.match(html, /Friday, 25 December 2026[\s\S]*Saved by you[\s\S]*Mine[\s\S]*Found for you[\s\S]*Feed one/)
   assert.doesNotMatch(html, />Read<|>Download|<form|<img|https?:/); assert.equal(html.split(`href="/k/${readerKey}/kobod.epub"`).length - 1, 3)
+})
+test('the Kobo app gets a checkable issue, and only its own word marks it downloaded', async t => {
+  const { app, req, post, setNow } = await serve(t, pages), base = `/k/${readerKey}`, json = async () => (await req(`${base}/issue.json`)).json(), status = async () => (await (await req('/api/status', { headers: auth })).json()).issue
+  await post('/api/items', { url: 'https://a.com/s' }); assert.equal((await json()).building, true); await app.idle()
+  const { issue, building, next } = await json(), epub = Buffer.from(await (await req(`${base}/kobod.epub?confirm=1`)).arrayBuffer()); assert.equal(building, false)
+  assert.equal(next, Date.parse('2026-12-26T05:00:00+08:00') / 1000); assert.equal(issue.title, 'Friday, 25 December 2026')
+  assert.equal(epub.length, issue.bytes); assert.equal(crypto.createHash('sha256').update(epub).digest('hex'), issue.sha256)
+  assert.deepEqual(issue.groups.map(g => [g.label, g.articles.map(a => a.title)]), [['Saved by you', ['Mine']], ['Found for you', ['Feed one']]])
+  const toc = [...new TextDecoder().decode(unzipSync(new Uint8Array(epub))['OEBPS/nav.xhtml']).matchAll(/<li><a[^>]*>([^<]*)</g)].map(m => m[1]) // the app opens articles by their place here
+  for (const a of issue.groups.flatMap(g => g.articles)) assert.equal(toc[a.toc - 1], a.title)
+  await new Promise(r => setTimeout(r, 100)); assert.equal((await status()).downloadedAt, null)
+  const got = body => req(`${base}/received`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  assert.equal((await got({})).status, 400); assert.equal((await got({ builtAt: issue.builtAt })).status, 200); assert.ok((await status()).downloadedAt)
+  assert.equal((await req('/k/wrong/issue.json')).status, 404); setNow('2026-12-26T04:59:00+08:00'); assert.equal((await json()).building, false)
 })
 test('the fetcher refuses private addresses, also through a hostname', async () => {
   for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '::1', '::ffff:127.0.0.1', 'fd00::1', 'fe80::1']) assert.equal(isPublic(ip), false, ip)

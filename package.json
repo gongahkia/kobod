@@ -11,7 +11,8 @@
     "start": "node server.js",
     "test": "node --test test/*.test.js",
     "sample": "node scripts/sample.js",
-    "shots": "node scripts/shots.js"
+    "shots": "node scripts/shots.js",
+    "kobo": "node scripts/kobo.js"
   },
   "dependencies": {
     "@fontsource/eb-garamond": "^5.3.1",

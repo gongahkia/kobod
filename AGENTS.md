@@ -23,6 +23,7 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 | `npm test` | All tests, offline, in a few seconds |
 | `npm run sample -- <url>` | Builds a real issue from live sites into `out/sample.epub` |
 | `npm run shots -- <url>` | Screenshots at 1072 x 1448 into `out/shots`; needs Chrome (`CHROME=` sets its path) |
+| `KOREADER=<KOReader.app> npm run kobo` | Tests the Kobo app in KOReader's Mac build, screenshots into `out/kobo`; `-- --live` uses real articles |
 | `npm start` | Runs the service on port 3100; needs `.env`, copied from `.env.example` |
 
 ## Map
@@ -38,6 +39,7 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 | `lib/net.js` | The only way out to the internet |
 | `lib/db.js` | Tables; Turso in production, a file locally |
 | `config.json` | Feeds and limits |
+| `kobo/kobod.koplugin/` | The Kobo app, a KOReader plugin: `main.lua` (fetching, reading), `kobod/home.lua` (the list), `kobod/store.lua` (files, clearing), `kobod/net.lua` (requests). AGPL-3.0, written from scratch |
 | `agent/` | What the daily agent is told |
 
 ## Rules that must hold
@@ -49,11 +51,13 @@ Node 20.12 or newer. No accounts or keys are needed for the first three.
 - **Web content is hostile.** Fetch only through `get` in `lib/net.js`, which blocks private addresses. HTML reaches the EPUB only through `toXhtml`, and pages only through `esc`.
 - **No background timers.** Render's free plan sleeps, so work starts from a request: the agent's build, or the Kobo opening the page.
 - **X browsing stays off** unless the owner sets `KOBOD_X_BROWSING=on`. It risks their X account.
+- **The Kobo app deletes only what it downloaded**, never an issue with highlights, and swaps in a new one only once it's checked. The server counts the app's download only when the app confirms it.
+- **The Kobo app must run on KOReader's stable release**, which doesn't check HTTPS certificates itself, so `net.lua` does.
 - **Changing the API means changing `agent/guide.md`** in the same commit.
 
 ## Design
 
-Plain on purpose. The owner cut these on purpose, so don't bring them back: summaries, article counts, total times, forms, a Download button, a Read group and decoration.
+Plain on purpose. The owner cut these on purpose, so don't bring them back: summaries, article counts, total times, forms, a Download button and decoration. The web page has no *Read* group because the browser can't tell what was read; the Kobo app can, so it has one, faded.
 
 - The page is the date on one line, then *Saved by you* and *Found for you*, each a title and its minutes. Empty groups are left out. The date and every title download the issue.
 - An article opens with its title, which carries the link, then the organisation and minutes. If the article itself opens with an author and date, they go on the next line.
@@ -65,6 +69,6 @@ Plain on purpose. The owner cut these on purpose, so don't bring them back: summ
 
 ## Before you finish
 
-Run `npm test`, plus `npm run sample` if you touched extraction or `npm run shots` if you touched looks. Say what you didn't test. Don't commit, push or deploy unless asked; pushing never deploys.
+Run `npm test`, plus `npm run sample` if you touched extraction `npm run shots` if you touched looks, or `npm run kobo` if you touched `kobo/`, `/issue.json` or the EPUB's order. Say what you didn't test. Don't commit, push or deploy unless asked; pushing never deploys.
 
-Not yet tried on real hardware or services: the Clara itself, Render with Turso, and Muse. Update this line once they are.
+Not yet tried on real hardware or services: the Clara itself (page and app), Render with Turso, and Muse. Update this line once they are.

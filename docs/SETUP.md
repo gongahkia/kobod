@@ -24,6 +24,32 @@ Same recipe as `eh-two-eh`: Render's free plan, with a **separate** Turso databa
 
 Anyone with the reader link can read your issue, so treat it like a password. Pushes never redeploy; deploy by hand from Render.
 
+## Put the kobod app on the Kobo
+
+Optional, and needs the service deployed first. It fetches each issue, clears the last one and tracks what you've read. It runs on [KOReader](https://github.com/koreader/koreader), so that goes on too, next to Kobo's own software. **Tested on a Mac only, not yet on a Clara.**
+
+1. On the Kobo, note the software version: Settings → Device information.
+2. Install KOReader and NickelMenu by following [KOReader's Kobo guide](https://github.com/koreader/koreader/wiki/Installation-on-Kobo-devices). Software version 5 needs KOReader's `kobov5` download, version 4 the `kobo` one. NickelMenu lists the versions it was tested with; check yours first.
+3. Connect the Kobo by USB. Copy the folder `kobo/kobod.koplugin` into `.adds/koreader/plugins/`. The `.adds` folder is hidden: on a Mac, press Cmd+Shift+. in Finder.
+4. Make the folder `.adds/koreader/kobod/` and in it a text file `link.txt` with your secret link on one line: `https://<service>.onrender.com/k/<KOBOD_READER_KEY>`. If you skip this, kobod asks for the link on screen.
+5. Make a text file `.adds/nm/kobod` with this line, which adds "kobod" to the Kobo's menu:
+
+   ```
+   menu_item:main:kobod:cmd_spawn:quiet:exec /mnt/onboard/.adds/koreader/koreader.sh
+   ```
+
+6. Eject, and choose kobod from the menu. The very first time, KOReader shows its own guide: close it once.
+
+**Using it**
+
+- Tap a title to read it. Tap the top of a page to go back to the list; tap the date to look for a new issue.
+- Reaching an article's last page moves it to *Read*.
+- Highlight something and that issue is kept, under *Kept for your highlights*. Hold it to delete it.
+- Tap the bottom of a page for text size and margins. They carry over to the next issue.
+- *Close* goes back to Kobo's own software. Swiping down on the list opens KOReader's own screen; its main menu has "kobod" to come back.
+
+To remove it, delete `.adds/nm/kobod` and `.adds/koreader`. That also deletes kept issues.
+
 ## Connect Muse or Claude
 
 Enter `KOBOD_AGENT_KEY` through the agent's secure credential prompt, not in chat. Then create a daily task for 06:15 Singapore time:

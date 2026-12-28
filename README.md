@@ -45,6 +45,12 @@ npm start     # open http://localhost:3100/k/<KOBOD_READER_KEY>
 2. Open your secret link in the Kobo's web browser and bookmark it.
 3. Each morning, open the bookmark and tap any title. The whole issue downloads.
 
+Or install the [kobod app](docs/SETUP.md#put-the-kobod-app-on-the-kobo), which fetches each issue, clears the last one and remembers what you've read. It runs on KOReader and hasn't been tried on a real Kobo yet.
+
+<div align="center">
+  <img src="./docs/kobo-app.png" width="25%" alt="The kobod app: the date, Saved by you, Found for you, and a faded Read group">
+</div>
+
 ### With an agent
 
 Give Muse or Claude the key and a daily task: [connect an agent](docs/SETUP.md#connect-muse-or-claude). After that, "save this to kobod" is enough to put a link in the next issue.

@@ -5,9 +5,9 @@ import express from 'express'
 import { openDb, rows } from './lib/db.js'
 import { get as fetchUrl } from './lib/net.js'
 import { collect, find, save } from './lib/sources.js'
-import { build, candidates, current, readingDay } from './lib/issue.js'
+import { build, candidates, current, nextDay, readingDay } from './lib/issue.js'
 import { esc } from './lib/extract.js'
-import { groups, minutes } from './lib/epub.js'
+import { FIRST_ARTICLE, groups, minutes } from './lib/epub.js'
 import { fontFile, longDate } from './lib/cover.js'
 
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest())
@@ -69,21 +69,37 @@ table{border-collapse:collapse;width:100%;font-size:1.15rem;line-height:1.2}td{p
   app.get('/garamond.woff', (_, res) => res.set('cache-control', 'public, max-age=31536000').type('font/woff').send(fontFile))
   const reader = express.Router({ mergeParams: true })
   reader.use((req, res, next) => { res.set({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'" }); same(req.params.key, readerKey) ? next() : res.status(404).send('Not found') })
+  // opening kobod in the browser or the app starts today's issue if the agent never came
+  const open = async () => {
+    const today = readingDay(config, clock()), issue = await current(db)
+    if (issue?.date !== today && Date.now() - state.failedAt > 10 * 6e4) start()
+    return { today, issue, waiting: !!state.building && issue?.date !== today }
+  }
   // the date and every title download the whole issue: there is no separate button
   reader.get('/', safe(async (req, res) => {
-    const today = readingDay(config, clock()), issue = await current(db), base = `/k/${encodeURIComponent(req.params.key)}`
-    if (issue?.date !== today && Date.now() - state.failedAt > 10 * 6e4) start() // the agent never came: build it on the spot
-    if (state.building && issue?.date !== today) return res.send(page(`<h1>${longDate(today)}</h1><p>Making today's issue. This takes a minute or two, and the page refreshes by itself.</p>`, 15))
+    const { today, issue, waiting } = await open(), base = `/k/${encodeURIComponent(req.params.key)}`
+    if (waiting) return res.send(page(`<h1>${longDate(today)}</h1><p>Making today's issue. This takes a minute or two, and the page refreshes by itself.</p>`, 15))
     const failed = state.error ? `<p>Today's issue couldn't be made: ${esc(state.error)}. ${issue ? 'This is the last good one. ' : ''}Reload in 10 minutes to try again.</p>` : ''
     if (!issue) return res.send(page(`<h1>${longDate(today)}</h1>${failed || '<p>No issue yet.</p>'}`))
     const { articles } = JSON.parse(issue.report), file = `${base}/kobod.epub`, contents = groups(articles).map(([label, list]) => `<tr><td class="group" colspan="2">${label}</td></tr>${list.map(a => `<tr><td><a href="${file}">${esc(a.title)}</a></td><td class="n">${minutes(a.words)} min</td></tr>`).join('')}`).join('')
     res.send(page(`<h1><a href="${file}">${longDate(issue.date)}</a></h1>${failed}${articles.length ? '' : '<p>Nothing new to read today.</p>'}<table>${contents}</table>`, state.building ? 15 : 0))
   }))
-  reader.get('/kobod.epub', safe(async (_, res) => {
+  // for the app on the Kobo: what's in the issue, and how to check it arrived whole
+  reader.get('/issue.json', safe(async (_, res) => {
+    const { today, issue, waiting } = await open(), epub = issue && Buffer.from(issue.epub), articles = issue ? JSON.parse(issue.report).articles : []
+    res.json({ today: longDate(today), building: waiting, error: state.error, next: nextDay(config, clock()), issue: issue && { date: issue.date, title: longDate(issue.date), builtAt: issue.built_at, bytes: epub.length, sha256: crypto.createHash('sha256').update(epub).digest('hex'),
+      groups: groups(articles).map(([label, list]) => ({ label, articles: list.map(a => ({ url: a.url, title: a.title, minutes: minutes(a.words), toc: articles.indexOf(a) + FIRST_ARTICLE })) })) } })
+  }))
+  const received = builtAt => rows(db, 'UPDATE issues SET downloaded_at=? WHERE built_at=?', [clock().toISOString(), builtAt])
+  reader.post('/received', express.json({ limit: '1kb' }), safe(async (req, res) => {
+    if (typeof req.body?.builtAt !== 'string') return res.status(400).json({ error: 'builtAt is required' })
+    await received(req.body.builtAt); res.json({ ok: true })
+  }))
+  reader.get('/kobod.epub', safe(async (req, res) => {
     const issue = await current(db)
     if (!issue) return res.status(404).send('No issue yet')
     res.set({ 'content-type': 'application/epub+zip', 'content-disposition': 'attachment; filename="kobod.epub"' }).send(Buffer.from(issue.epub))
-    if (res.req.method === 'GET') res.on('finish', () => rows(db, 'UPDATE issues SET downloaded_at=? WHERE date=? AND built_at=?', [clock().toISOString(), issue.date, issue.built_at]).catch(e => console.error(e.message)))
+    if (req.method === 'GET' && !req.query.confirm) res.on('finish', () => received(issue.built_at).catch(e => console.error(e.message))) // the app confirms for itself, once the file is checked
   }))
   app.use('/k/:key', reader)
   app.use((err, _req, res, _next) => { console.error(err.message); res.status(err.status || 500).json({ error: err.status ? err.message : 'internal error' }) })
